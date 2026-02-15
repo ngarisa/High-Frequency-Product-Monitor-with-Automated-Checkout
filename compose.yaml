@@ -1,0 +1,119 @@
+# FWGS Auto-Checkout System - Complete Docker Compose Configuration
+# This file defines all services needed for the full system to work
+
+services:
+  # Backend API Service - Provides REST API for frontend
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      - PYTHONPATH=/app/product-monitor-service
+      - TZ=America/New_York
+    volumes:
+      # Mount the product monitor service so backend can access it (read-write for settings)
+      - "./product-monitor-service-main 4:/app/product-monitor-service"
+    env_file:
+      - .env
+      - "./product-monitor-service-main 4/.env"
+    depends_on:
+      - monitor
+    networks:
+      - fwgs-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/docs"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Product Monitor Service - Handles scraping, notifications, and fast checkout
+  monitor:
+    build:
+      context: ./product-monitor-service-main 4/
+      dockerfile: Dockerfile
+    ports:
+      - "3001:3001"  # Fast checkout server port
+    env_file:
+      - "./product-monitor-service-main 4/.env"
+    volumes:
+      # Use Docker volume instead of bind mount for Windows compatibility
+      - monitor_data:/app
+      - "./product-monitor-service-main 4:/app/source"  # Read-write so settings can be saved
+    networks:
+      - fwgs-network
+    environment:
+      - NODE_ENV=production
+      - CHECKOUT_HEADLESS=false
+      - SQLITE_DB_PATH=/app/monitor.db
+      - TZ=America/New_York
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3001/status"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Frontend UI - React/Vite application
+  ui:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8080:80"
+    environment:
+      - NODE_ENV=production
+      # Frontend uses localhost because calls are made from browser
+      - VITE_API_BASE=http://localhost:8000
+      - VITE_SIMPLE_CHECKOUT_BASE=http://localhost:3001
+      - TZ=America/New_York
+    depends_on:
+      - backend
+      - monitor
+    networks:
+      - fwgs-network
+
+networks:
+  fwgs-network:
+    driver: bridge
+    name: fwgs-auto-checkout
+
+volumes:
+  monitor_data:
+    driver: local
+
+# The commented out section below is an example of how to define a PostgreSQL
+# database that your application can use. `depends_on` tells Docker Compose to
+# start the database before your application. The `db-data` volume persists the
+# database data between container restarts. The `db-password` secret is used
+# to set the database password. You must create `db/password.txt` and add
+# a password of your choosing to it before running `docker-compose up`.
+#     depends_on:
+#       db:
+#         condition: service_healthy
+#   db:
+#     image: postgres
+#     restart: always
+#     user: postgres
+#     secrets:
+#       - db-password
+#     volumes:
+#       - db-data:/var/lib/postgresql/data
+#     environment:
+#       - POSTGRES_DB=example
+#       - POSTGRES_PASSWORD_FILE=/run/secrets/db-password
+#     expose:
+#       - 5432
+#     healthcheck:
+#       test: [ "CMD", "pg_isready" ]
+#       interval: 10s
+#       timeout: 5s
+#       retries: 5
+# volumes:
+#   db-data:
+# secrets:
+#   db-password:
+#     file: db/password.txt
+

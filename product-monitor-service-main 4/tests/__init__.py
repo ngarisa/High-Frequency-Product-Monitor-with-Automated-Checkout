@@ -1,0 +1,1 @@
+"""Test suite for the product monitor service."""

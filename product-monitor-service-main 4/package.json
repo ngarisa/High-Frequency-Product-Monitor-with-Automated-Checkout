@@ -1,0 +1,29 @@
+{
+  "name": "product_monitor_service",
+  "version": "1.0.0",
+  "description": "This repository implements a long‑running service that monitors the Fine Wine & Good Spirits (FWGS) online store for whiskey products.  The monitor ingests the entire catalog (over 1,900 SKUs), persists a copy of each product in a local database and emits events to Discord when items are added, removed or come back into stock.  Notifications include the product's name, price, available quantity, picture and product page link.",
+  "main": "generalized_checkout.js",
+  "directories": {
+    "test": "tests"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/KhanShahir/product-monitor-service.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/KhanShahir/product-monitor-service/issues"
+  },
+  "homepage": "https://github.com/KhanShahir/product-monitor-service#readme",
+  "dependencies": {
+    "playwright": "^1.52.5",
+    "patchright": "^1.47.4",
+    "form-data": "^4.0.0",
+    "node-fetch": "^2.6.7"
+  }
+}
